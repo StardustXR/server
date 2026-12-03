@@ -44,7 +44,7 @@ use bevy_mod_openxr::{
 	action_set_syncing::OxrActionSyncingPlugin,
 	add_xr_plugins,
 	exts::OxrExtensions,
-	features::overlay::OxrOverlaySettings,
+	features::{handtracking::HandTrackingDataSources, overlay::OxrOverlaySettings},
 	graphics::{GraphicsBackend, OxrManualGraphicsConfig},
 	init::{OxrInitPlugin, should_run_frame_loop},
 	reference_space::OxrReferenceSpacePlugin,
@@ -59,7 +59,7 @@ use bevy_mod_xr::{
 use clap::Parser;
 use directories::ProjectDirs;
 use nodes::spatial::SpatialNodePlugin;
-use openxr::{EnvironmentBlendMode, ReferenceSpaceType};
+use openxr::{EnvironmentBlendMode, HandTrackingDataSourceEXT, ReferenceSpaceType};
 use stardust_xr_protocol::{client::FrameInfo, types::Timestamp};
 use stardust_xr_server_wboit::{Bins, CdfScope, SwapStandardMaterialPlugin, Wboit, WboitPlugin};
 use std::{
@@ -127,6 +127,9 @@ struct CliArgs {
 	/// If monado insists on emulating , set this flag...we want the raw input
 	#[clap(long)]
 	disable_hands: bool,
+	/// force enables any form of handtracking as handtracking input
+	#[clap(long)]
+	force_enable_hands: bool,
 	/// Hold the stick click to pin the controller tip in place and move the controller to set its aim offset, printed on release
 	#[clap(long)]
 	controller_offset: bool,
@@ -398,6 +401,7 @@ fn bevy_loop(
 						exts.ext_palm_pose = true;
 						exts.khr_generic_controller = true;
 						exts.ext_hand_interaction = true;
+						exts.ext_hand_tracking_data_source = true;
 						exts
 					},
 					..default()
@@ -488,6 +492,11 @@ fn bevy_loop(
 			},
 			bevy_sk::hand::HandPlugin,
 		));
+	}
+	if !args.force_enable_hands {
+		app.insert_resource(HandTrackingDataSources(vec![
+			HandTrackingDataSourceEXT::UNOBSTRUCTED,
+		]));
 	}
 	if !args.disable_controllers {
 		app.add_plugins(ControllerPlugin {

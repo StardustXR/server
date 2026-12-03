@@ -11,6 +11,8 @@ use crate::{BevyMaterial, PreFrameWait, get_time};
 use bevy::pbr::ExtendedMaterial;
 use bevy::prelude::Transform as BevyTransform;
 use bevy::prelude::*;
+use bevy_mod_openxr::exts::OxrEnabledExtensions;
+use bevy_mod_openxr::features::handtracking::HandTrackingDataSources;
 use bevy_mod_openxr::helper_traits::{ToQuat, ToQuaternionf, ToVec3, ToVector3f};
 use bevy_mod_openxr::resources::{OxrFrameState, Pipelined};
 use bevy_mod_openxr::session::OxrSession;
@@ -116,7 +118,12 @@ fn pinch_between(joint_1: &Joint, joint_2: &Joint) -> f32 {
 		.clamp(0.0, 1.0)
 }
 
-fn create_trackers(session: Res<OxrSession>, mut hands: ResMut<Hands>) {
+fn create_trackers(
+	session: Res<OxrSession>,
+	mut hands: ResMut<Hands>,
+	exts: Res<OxrEnabledExtensions>,
+	sources: Option<Res<HandTrackingDataSources>>,
+) {
 	let Ok(base_space) = (**session)
 		.create_reference_space(ReferenceSpaceType::LOCAL, Posef::IDENTITY)
 		.inspect_err(|err| error!("failed to create openxr local space: {err}"))
@@ -126,13 +133,21 @@ fn create_trackers(session: Res<OxrSession>, mut hands: ResMut<Hands>) {
 	};
 	hands.base_space = Some(base_space.clone());
 	let base_spatial = hands.base_spatial.get_ref().clone();
+	let sources = if exts.ext_hand_tracking_data_source {
+		sources.as_ref().map(|v| v.0.as_slice())
+	} else {
+		None
+	};
 	for (side, hand_ext) in [
 		(HandSide::Left, openxr::HandEXT::LEFT),
 		(HandSide::Right, openxr::HandEXT::RIGHT),
 	] {
-		let Ok(tracker) = session
-			.create_hand_tracker(hand_ext)
-			.inspect_err(|err| error!("failed to create {side:?} hand tracker: {err}"))
+		let r = match sources {
+			Some(sources) => session.create_hand_tracker_with_data_sources(hand_ext, sources),
+			None => session.create_hand_tracker(hand_ext),
+		};
+		let Ok(tracker) =
+			r.inspect_err(|err| error!("failed to create {side:?} hand tracker: {err}"))
 		else {
 			continue;
 		};

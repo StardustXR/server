@@ -1084,7 +1084,7 @@ dependencies = [
 [[package]]
 name = "bevy_mod_openxr"
 version = "0.3.0"
-source = "git+https://github.com/Schmarni-Dev/bevy_openxr?rev=b05ed99#b05ed9947d0f72e598a08e2c861a8f72d2f0f4d5"
+source = "git+https://github.com/Schmarni-Dev/bevy_openxr?rev=87cda70#87cda707f73043bb6bb7bef3598cca1fbb05829d"
 dependencies = [
  "android_system_properties",
  "ash",
@@ -1102,7 +1102,7 @@ dependencies = [
 [[package]]
 name = "bevy_mod_xr"
 version = "0.3.0"
-source = "git+https://github.com/Schmarni-Dev/bevy_openxr?rev=b05ed99#b05ed9947d0f72e598a08e2c861a8f72d2f0f4d5"
+source = "git+https://github.com/Schmarni-Dev/bevy_openxr?rev=87cda70#87cda707f73043bb6bb7bef3598cca1fbb05829d"
 dependencies = [
  "bevy",
 ]
@@ -4347,8 +4347,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 [[package]]
 name = "openxr"
 version = "0.22.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "53770c8f7d3f185bcb577b78f2ed8e33bbf7cdf5cd57fb68b5ec0b4117b79de6"
+source = "git+https://github.com/Ralith/openxrs.git#5c5cebffb08bcc8b2ca4f174462d7f2107c5cb68"
 dependencies = [
  "libc",
  "libloading 0.9.0",
@@ -4358,8 +4357,7 @@ dependencies = [
 [[package]]
 name = "openxr-sys"
 version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "febb5d50cee7b964b69d5b7a810ed9620fc64f41382ffefe05434754c7a48877"
+source = "git+https://github.com/Ralith/openxrs.git#5c5cebffb08bcc8b2ca4f174462d7f2107c5cb68"
 dependencies = [
  "cmake",
  "libc",
