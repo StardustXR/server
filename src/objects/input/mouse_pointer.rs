@@ -1,6 +1,6 @@
 use super::{
 	DatamapBuilder, FrameDriver, Hovered, InputMethod as InputMethodNode, InputMethodHelper,
-	hit_focus::HitFocus, order_by_distance, spawn_frame_driver,
+	hit_focus::{BeamFocus, HitFocus}, order_by_distance, spawn_frame_driver,
 };
 use crate::{
 	bevy_int::flatscreen_cam::FlatscreenCam, keymap_store::KEYMAP_STORE,
@@ -46,6 +46,8 @@ use xkbcommon_rs::{
 /// How close (in meters) a keyboard handler or derezzable's field must be to the
 /// pointer's hit point to receive focus.
 const HIT_FOCUS_MARGIN: f32 = 0.05;
+/// slack so thin derezzables like strokes don't need a pixel perfect aim
+const AIMED_DEREZ_MARGIN: f32 = 0.01;
 
 pub struct FlatscreenInputPlugin;
 impl Plugin for FlatscreenInputPlugin {
@@ -285,7 +287,8 @@ pub struct MousePointer {
 	_beam_handle: Arc<OnceLock<BeamQueryHandle>>,
 	keyboard: KeyboardFocus,
 	derez: HitFocus<DerezzableProxy>,
-	/// Delete was pressed while right click was held, so it's a derez and not a key
+	aimed_derez: BeamFocus<DerezzableProxy>,
+	/// Delete was pressed as a derez and not a key, the release derezzes
 	swallow_delete_release: bool,
 	/// An Escape press was swallowed as part of the Ctrl+Escape capture-stop
 	/// hotkey; swallow its release too (even if Ctrl is let go first).
@@ -336,7 +339,8 @@ impl MousePointer {
 			driver,
 			_beam_handle: beam_handle,
 			keyboard,
-			derez: HitFocus::new(spatial_ref)?,
+			derez: HitFocus::new(spatial_ref.clone())?,
+			aimed_derez: BeamFocus::new(spatial_ref, AIMED_DEREZ_MARGIN)?,
 			swallow_delete_release: false,
 			swallow_escape_release: false,
 		})
@@ -443,14 +447,22 @@ impl MousePointer {
 					continue;
 				}
 			}
+			// with a keyboard handler under the pointer Delete is a key unless right click
+			// is held, then it derezzes what you're holding, otherwise what you're aiming at
 			if event.key_code == KeyCode::Delete {
 				if event.state.is_pressed() {
-					self.swallow_delete_release = right_pressed;
-					if right_pressed {
+					self.swallow_delete_release =
+						right_pressed || self.keyboard.focus.closest().is_none();
+					if self.swallow_delete_release {
 						continue;
 					}
 				} else if std::mem::take(&mut self.swallow_delete_release) {
-					if right_pressed && let Some(derezzable) = self.derez.closest() {
+					let target = if right_pressed {
+						self.derez.closest()
+					} else {
+						self.aimed_derez.closest()
+					};
+					if let Some(derezzable) = target {
 						_ = derezzable
 							.derez()
 							.inspect_err(|err| error!("failed to derez: {err}"));
