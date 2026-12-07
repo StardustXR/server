@@ -573,9 +573,9 @@ fn cam_settings(
 	}
 	cmds.entity(entity).insert(Wboit {
 		bins: Bins::B32,
-		// cdf: CdfScope::Tiled,
+		cdf: CdfScope::Tiled,
 		// cdf: CdfScope::Global,
-		cdf: CdfScope::Pixel,
+		// cdf: CdfScope::Pixel,
 		..Default::default()
 	});
 }
