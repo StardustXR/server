@@ -286,9 +286,9 @@ fn wboit_output(frag_coord: vec4<f32>, color: vec4<f32>) -> WboitOutput {
 #else
     let q = sample_cdf(frag_coord.xy, normalized_depth(frag_coord));
     let front = sample_cdf(frag_coord.xy, textureLoad(pixel_front, p, 0).r);
-    // relative to the pixel's front most quantile, a diluted cdf would otherwise underflow
-    // every weight in the pixel to 0 in f16 once tau gets large
-    let w = clamp(exp(-textureLoad(pixel_tau, p, 0).r * (q - front)), exp2(-16.0), 1.0);
+    // relative to the pixel's front so a diluted cdf can't underflow every weight in f16, and
+    // rescaled past it since the tile mass in front isn't this pixel's, floored above f16 noise near 1
+    let w = clamp(exp(-textureLoad(pixel_tau, p, 0).r * (q - front) / max(1.0 - front, 1.0 / 64.0)), exp2(-16.0), 1.0);
     // scaled so the floor stays a normal f16
     out.accum = c * w * 64.0;
 #endif
