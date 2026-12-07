@@ -2946,26 +2946,12 @@ dependencies = [
 
 [[package]]
 name = "gluon-ipc"
-version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f678c9eb6a669631f143f944bd24720a06a263086b757135b3d4c4f10a1730e"
-dependencies = [
- "bitflags 2.13.2",
- "gluon-ipc-derive 0.1.1",
- "rustix 1.1.6",
- "strong-ipc",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "gluon-ipc"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9f2636e2f7a575465720764c2b78a03504999c4f67a1be042e313561905f492f"
 dependencies = [
  "bitflags 2.13.2",
- "gluon-ipc-derive 0.2.0",
+ "gluon-ipc-derive",
  "rustix 1.1.6",
  "strong-ipc",
  "thiserror 2.0.21",
@@ -2979,20 +2965,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0037da68da5c578349ba670c20b8bba08b583b221b1f82567ab1c84a026c371c"
 dependencies = [
  "convert_case 0.11.0",
- "gluon-ipc 0.2.0",
+ "gluon-ipc",
  "gluon-ipc-parser",
  "prettyplease",
  "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "gluon-ipc-derive"
-version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "74ed802cf2a46b8a9644dd4f6d3dc29dc8c01658e73b11b5955371105d6255d5"
-dependencies = [
  "quote",
  "syn 2.0.119",
 ]
@@ -5548,7 +5524,7 @@ dependencies = [
 name = "stardust-toggle-debug"
 version = "0.1.0"
 dependencies = [
- "gluon-ipc 0.1.1",
+ "gluon-ipc",
  "stardust-xr-protocol",
  "tokio",
 ]
@@ -5559,7 +5535,7 @@ version = "0.53.0-rc.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cd1ef5e292c330183d0277448ba0f665601d3e1354f1230ec9cecc94b232270f"
 dependencies = [
- "gluon-ipc 0.2.0",
+ "gluon-ipc",
  "gluon-ipc-codegen",
  "stardust-xr-protocol",
  "tracing",
@@ -5572,7 +5548,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d9a8a0cd5015d59157c8cddcb95520110de904909c414d3ffd115f5cce15419a"
 dependencies = [
  "glam 0.33.12",
- "gluon-ipc 0.2.0",
+ "gluon-ipc",
  "gluon-ipc-codegen",
  "mint",
  "prettyplease",
@@ -5607,7 +5583,7 @@ dependencies = [
  "futures-sink",
  "glam 0.29.3",
  "global_counter",
- "gluon-ipc 0.2.0",
+ "gluon-ipc",
  "gluon-ipc-codegen",
  "input-event-codes",
  "mimalloc",
