@@ -1,2 +1,2 @@
-[build]
+[target.'cfg(target_os = "linux")']
 rustflags = ["--cfg", "tokio_unstable"]
