@@ -36,6 +36,7 @@ strip = "symbols"
 
 [profile.dev.package."*"]
 opt-level = 3
+debug = "line-tables-only"
 
 [profile.dev.package.stardust-xr-server-wboit]
 opt-level = 3
