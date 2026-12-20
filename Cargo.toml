@@ -156,21 +156,21 @@ pin-project-lite = "0.2.16"
 futures-sink = "0.3.31"
 stardust-xr-protocol.workspace = true
 
-strong-ipc = { version = "0.1.1" }
-gluon-ipc = { version = "0.2.0", features = ["local-handlers"] }
+strong-ipc = { version = "0.1.2" }
+gluon-ipc = { version = "0.3.0", features = ["local-handlers"] }
 # strong-ipc = { version = "0.1.0", git = "https://github.com/StardustXR/strong-ipc" }
 # gluon-ipc = { version = "0.1.0", git = "https://github.com/StardustXR/gluon-ipc", features = [
 # 	"local-handlers",
 # ] }
 
 [workspace.dependencies.stardust-xr-protocol]
-version = "0.53.0-rc.2"
+version = "0.53.0"
 # git = "https://github.com/StardustXR/core.git"
 [build-dependencies]
-gluon-ipc-codegen = "0.2.0"
+gluon-ipc-codegen = "0.3.0"
 
 [dependencies.stardust-xr-molecules-protocols]
-version = "0.53.0-rc.2"
+version = "0.53.0"
 # git = "https://github.com/StardustXR/molecules.git"
 
 [dependencies.stardust-xr-server-foundation]
