@@ -66,7 +66,7 @@ impl ServerDebug {
         let (mut gluon_recv, gluon_ret) = gluon_ipc::ReturnReceiver::new()?;
         gluon_builder.write_ref(&gluon_ret)?;
         drop(gluon_ret);
-        gluon_ipc::transact(&self.obj, 8u32, gluon_builder)?;
+        gluon_ipc::transact_async(&self.obj, 8u32, gluon_builder).await?;
         let mut reader = gluon_recv.recv().await?;
         let __ret_enabled = gluon_ipc::Convertable::read(&mut reader)?;
         Ok(__ret_enabled)

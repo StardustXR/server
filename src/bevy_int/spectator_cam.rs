@@ -1,8 +1,6 @@
 use bevy::{
 	app::Plugin,
-	core_pipeline::core_3d::Camera3d,
 	ecs::{
-		component::Component,
 		system::{Commands, Res},
 	},
 	render::camera::{PerspectiveProjection, Projection},
@@ -12,6 +10,8 @@ use bevy_mod_openxr::session::OxrSession;
 use bevy_mod_xr::session::XrSessionCreated;
 use openxr::ReferenceSpaceType;
 
+use crate::bevy_int::flatscreen_cam::FlatscreenCam;
+
 pub struct SpectatorCameraPlugin;
 
 impl Plugin for SpectatorCameraPlugin {
@@ -20,13 +20,9 @@ impl Plugin for SpectatorCameraPlugin {
 	}
 }
 
-#[derive(Component)]
-#[require(Camera3d)]
-struct SpectatorCam;
-
 fn create(session: Res<OxrSession>, mut cmds: Commands) {
 	cmds.spawn((
-		SpectatorCam,
+		FlatscreenCam,
 		session
 			.create_reference_space(ReferenceSpaceType::VIEW, Transform::IDENTITY)
 			.unwrap()

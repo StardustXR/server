@@ -358,25 +358,17 @@ fn bevy_loop(
 	{
 		let mut plugin = WinitPlugin::<WakeUp>::default();
 		plugin.run_on_any_thread = true;
-		plugins = plugins.add(plugin).disable::<ScheduleRunnerPlugin>();
+		plugins = plugins
+			.add(plugin)
+			.disable::<ScheduleRunnerPlugin>()
+			.add(bevy::sprite::SpritePlugin)
+			.add(bevy::text::TextPlugin)
+			.add(bevy::ui::UiPlugin::default())
+			.add(FlatscreenInputPlugin);
 		plugins = if args.spectator {
 			plugins.add(SpectatorCameraPlugin)
-		} else if args.force_flatscreen {
-			plugins
-				.add(bevy::sprite::SpritePlugin)
-				.add(bevy::text::TextPlugin)
-				.add(bevy::ui::UiPlugin::default())
-				.add(FlatscreenCamPlugin)
-				.add(FlatscreenInputPlugin)
 		} else {
-			plugins
-		};
-		plugins = if args.spectator {
-			plugins.add(SpectatorCameraPlugin)
-		} else if args.force_flatscreen {
 			plugins.add(FlatscreenCamPlugin)
-		} else {
-			plugins
 		};
 	}
 	app.insert_resource(PipelinedRenderThreadOnCreateCallback(
@@ -388,7 +380,7 @@ fn bevy_loop(
 				.set(OxrInitPlugin {
 					app_info: AppInfo {
 						name: "Stardust XR".into(),
-						version: bevy_mod_openxr::types::Version(0, 44, 1),
+						version: bevy_mod_openxr::types::Version(0, 53, 0),
 					},
 					exts: {
 						// all OpenXR extensions can be requested here
