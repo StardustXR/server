@@ -374,7 +374,7 @@ impl Spatial {
 		transform: PartialTransform,
 	) {
 		if reference_space.is_some_and(|reference| std::ptr::eq(reference, self)) {
-			self.set_local_transform(transform.to_mat4() * self.local_transform());
+			self.set_local_transform(self.local_transform() * transform.to_mat4());
 			return;
 		}
 		let parent = self.get_parent();
@@ -822,6 +822,151 @@ mod moved_callback_tests {
 
 		parent.set_local_transform(Mat4::from_translation(Vec3::X));
 		assert_eq!(count.load(Ordering::Relaxed), 0);
+	}
+}
+
+#[cfg(test)]
+mod self_relative_transform_tests {
+	use super::*;
+	use std::f32::consts::FRAC_PI_2;
+
+	fn translate(v: Vec3) -> PartialTransform {
+		PartialTransform {
+			translation: Some(v.into()),
+			rotation: None,
+			scale: None,
+		}
+	}
+
+	#[test]
+	fn translation_follows_own_axes() {
+		let s = Spatial::test_new(
+			None,
+			Mat4::from_rotation_translation(Quat::from_rotation_y(FRAC_PI_2), Vec3::X),
+		);
+		s.set_local_transform_components(Some(&s), translate(Vec3::X));
+
+		let (_, _, p) = s.local_transform().to_scale_rotation_translation();
+		assert!(p.abs_diff_eq(Vec3::new(1.0, 0.0, -1.0), 1e-5), "{p}");
+	}
+
+	#[test]
+	fn rotation_pivots_on_own_origin() {
+		let s = Spatial::test_new(None, Mat4::from_translation(Vec3::new(2.0, 0.0, 0.0)));
+		s.set_local_transform_components(
+			Some(&s),
+			PartialTransform {
+				translation: None,
+				rotation: Some(Quat::from_rotation_y(FRAC_PI_2).into()),
+				scale: None,
+			},
+		);
+
+		let (_, r, p) = s.local_transform().to_scale_rotation_translation();
+		assert!(p.abs_diff_eq(Vec3::new(2.0, 0.0, 0.0), 1e-5), "{p}");
+		assert!(r.abs_diff_eq(Quat::from_rotation_y(FRAC_PI_2), 1e-5), "{r}");
+	}
+
+	#[test]
+	fn scale_is_applied_in_own_space() {
+		let s = Spatial::test_new(
+			None,
+			Mat4::from_rotation_translation(Quat::from_rotation_z(FRAC_PI_2), Vec3::Y),
+		);
+		s.set_local_transform_components(
+			Some(&s),
+			PartialTransform {
+				translation: None,
+				rotation: None,
+				scale: Some(Vec3::new(2.0, 1.0, 1.0).into()),
+			},
+		);
+
+		let m = s.local_transform();
+		assert!(
+			m.x_axis
+				.truncate()
+				.abs_diff_eq(Vec3::new(0.0, 2.0, 0.0), 1e-5)
+		);
+		assert!(
+			m.y_axis
+				.truncate()
+				.abs_diff_eq(Vec3::new(-1.0, 0.0, 0.0), 1e-5)
+		);
+		assert!(m.w_axis.truncate().abs_diff_eq(Vec3::Y, 1e-5));
+	}
+
+	// the self shortcut skips the generic path, so referencing an identical twin
+	// has to land in the same place
+	#[test]
+	fn matches_generic_path() {
+		let parent = Spatial::test_new(
+			None,
+			Mat4::from_scale_rotation_translation(
+				Vec3::new(1.5, 0.5, 2.0),
+				Quat::from_euler(EulerRot::XYZ, 0.3, -1.1, 0.7),
+				Vec3::new(4.0, -2.0, 1.0),
+			),
+		);
+		let l = Mat4::from_scale_rotation_translation(
+			Vec3::splat(0.8),
+			Quat::from_euler(EulerRot::XYZ, -0.4, 0.9, 0.2),
+			Vec3::new(-1.0, 3.0, 0.5),
+		);
+		let a = Spatial::test_new(None, l);
+		let b = Spatial::test_new(None, l);
+		let twin = Spatial::test_new(None, l);
+		for s in [&a, &b, &twin] {
+			s.set_spatial_parent(&parent).unwrap();
+		}
+
+		let t = PartialTransform {
+			translation: Some(Vec3::new(0.5, -1.0, 2.0).into()),
+			rotation: Some(Quat::from_rotation_x(0.6).into()),
+			scale: Some(Vec3::new(1.0, 2.0, 0.5).into()),
+		};
+		a.set_local_transform_components(Some(&a), t.clone());
+		b.set_local_transform_components(Some(&twin), t);
+
+		assert!(
+			a.local_transform().abs_diff_eq(b.local_transform(), 1e-4),
+			"{} != {}",
+			a.local_transform(),
+			b.local_transform()
+		);
+	}
+
+	#[test]
+	fn empty_is_exact_noop() {
+		let l = Mat4::from_scale_rotation_translation(
+			Vec3::new(0.3, 1.7, 0.9),
+			Quat::from_euler(EulerRot::XYZ, 0.1, 0.2, 0.3),
+			Vec3::new(1.0, 2.0, 3.0),
+		);
+		let s = Spatial::test_new(None, l);
+		s.set_local_transform_components(
+			Some(&s),
+			PartialTransform {
+				translation: None,
+				rotation: None,
+				scale: None,
+			},
+		);
+		assert_eq!(s.local_transform(), l);
+	}
+
+	#[test]
+	fn zero_scale_parent_stays_finite() {
+		let parent = Spatial::test_new(None, Mat4::from_scale(Vec3::ZERO));
+		let s = Spatial::test_new(None, Mat4::from_translation(Vec3::X));
+		s.set_spatial_parent(&parent).unwrap();
+		s.set_local_transform_components(Some(&s), translate(Vec3::Y));
+
+		assert!(s.local_transform().is_finite());
+		assert_eq!(
+			s.local_transform(),
+			Mat4::from_translation(Vec3::new(1.0, 1.0, 0.0))
+		);
 	}
 }
 impl_proxy!(SpatialRefProxy, SpatialRef);
