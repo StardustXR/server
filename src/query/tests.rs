@@ -11,7 +11,7 @@ use stardust_xr_protocol::{
 		QueryableInterface as QueryableInterfaceProxy, QueryableInterfaceHandler,
 		QueryableInterfaceLocal, QueryableObject,
 	},
-	spatial::{PartialTransform, SpatialHandler as _, SpatialLocal, SpatialRef as SpatialRefProxy},
+	spatial::{PartialTransform, SpatialLocal, SpatialRef as SpatialRefProxy},
 	spatial_query::{
 		BeamQuery, BeamQueryHandler, BeamQueryHandlerHandler, Point, PointsQuery,
 		PointsQueryHandler, PointsQueryHandlerHandler, SpatialQueryInterfaceHandler as _,
@@ -421,20 +421,18 @@ fn zone_left_when_queryable_moves_out() {
 			.expect("channel closed");
 
 		// Move the queryable well outside the zone → left fires.
-		h.spatial
-			.set_local_transform(
-				ctx(),
-				PartialTransform {
-					translation: Some(Vec3F {
-						x: 50.0,
-						y: 0.0,
-						z: 0.0,
-					}),
-					rotation: None,
-					scale: None,
-				},
-			)
-			.await;
+		h.spatial.set_local_transform_components(
+			None,
+			PartialTransform {
+				translation: Some(Vec3F {
+					x: 50.0,
+					y: 0.0,
+					z: 0.0,
+				}),
+				rotation: None,
+				scale: None,
+			},
+		);
 
 		let ev = tokio::time::timeout(HIT, rx.recv())
 			.await
@@ -483,20 +481,18 @@ fn zone_left_when_queryable_hidden() {
 			.expect("channel closed");
 
 		// Zero scale hides the queryable → left fires even though it never moved.
-		h.spatial
-			.set_local_transform(
-				ctx(),
-				PartialTransform {
-					translation: None,
-					rotation: None,
-					scale: Some(Vec3F {
-						x: 0.0,
-						y: 0.0,
-						z: 0.0,
-					}),
-				},
-			)
-			.await;
+		h.spatial.set_local_transform_components(
+			None,
+			PartialTransform {
+				translation: None,
+				rotation: None,
+				scale: Some(Vec3F {
+					x: 0.0,
+					y: 0.0,
+					z: 0.0,
+				}),
+			},
+		);
 
 		let ev = tokio::time::timeout(HIT, rx.recv())
 			.await
@@ -553,9 +549,7 @@ fn zone_left_when_queryable_reparented_away() {
 		// unchanged, but its global pose leaves the zone → left fires.
 		let far_parent =
 			SpatialObject::new(None, Mat4::from_translation(Vec3::new(100.0, 0.0, 0.0)));
-		h.spatial
-			.set_parent(ctx(), far_parent.get_ref().proxy().clone())
-			.await;
+		h.spatial.set_spatial_parent(&far_parent).unwrap();
 
 		let ev = tokio::time::timeout(HIT, rx.recv())
 			.await
@@ -601,13 +595,13 @@ fn bench_query_e2e_zone_transition_roundtrip() {
 		const TRANSITIONS: u32 = 400;
 		let start = std::time::Instant::now();
 		for _ in 0..TRANSITIONS / 2 {
-			h.spatial.set_local_transform(ctx(), translate(50.0)).await;
+			h.spatial.set_local_transform_components(None, translate(50.0));
 			let ev = tokio::time::timeout(HIT, rx.recv()).await
 				.expect("timed out waiting for left")
 				.expect("channel closed");
 			assert!(matches!(ev, ZoneEvent::Left));
 
-			h.spatial.set_local_transform(ctx(), translate(0.0)).await;
+			h.spatial.set_local_transform_components(None, translate(0.0));
 			let ev = tokio::time::timeout(HIT, rx.recv()).await
 				.expect("timed out waiting for entered")
 				.expect("channel closed");
@@ -1054,20 +1048,18 @@ fn points_no_entered_when_queryable_hidden() {
 			"e2e.points.hidden",
 		)
 		.await;
-		h.spatial
-			.set_local_transform(
-				ctx(),
-				PartialTransform {
-					translation: None,
-					rotation: None,
-					scale: Some(Vec3F {
-						x: 0.0,
-						y: 0.0,
-						z: 0.0,
-					}),
-				},
-			)
-			.await;
+		h.spatial.set_local_transform_components(
+			None,
+			PartialTransform {
+				translation: None,
+				rotation: None,
+				scale: Some(Vec3F {
+					x: 0.0,
+					y: 0.0,
+					z: 0.0,
+				}),
+			},
+		);
 
 		let sq = SpatialQueryInterface::new(&prefixes());
 		let _handle = sq

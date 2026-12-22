@@ -61,6 +61,7 @@ wgpu-core = { git = "https://github.com/Schmarni-Dev/wgpu", branch = "even_worse
 naga = { git = "https://github.com/Schmarni-Dev/wgpu", branch = "even_worse_explicit_sync" }
 wgpu-hal = { git = "https://github.com/Schmarni-Dev/wgpu", branch = "even_worse_explicit_sync" }
 bevy_render = { git = "https://github.com/Schmarni-Dev/bevy", branch = "render_thread_init_callback" }
+stardust-xr-protocol = { git = "https://github.com/StardustXR/core.git", branch = "refactor/floating-spatial" }
 
 # [patch."https://github.com/Schmarni-Dev/bevy-dmabuf"]
 # bevy-dmabuf = { path = "../bevy-dmabuf" }
@@ -165,7 +166,9 @@ gluon-ipc = { version = "0.3.0", features = ["local-handlers"] }
 
 [workspace.dependencies.stardust-xr-protocol]
 version = "0.53.0"
-# git = "https://github.com/StardustXR/core.git"
+git = "https://github.com/StardustXR/core.git"
+branch = "refactor/floating-spatial"
+
 [build-dependencies]
 gluon-ipc-codegen = "0.3.0"
 

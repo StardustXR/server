@@ -3,7 +3,10 @@ use crate::nodes::{ProxyExt, spatial::SpatialObject};
 use dashmap::DashMap;
 use glam::Mat4;
 use serde::{Deserialize, Serialize};
-use stardust_xr_protocol::{spatial::SpatialRef, types::CreateError};
+use stardust_xr_protocol::{
+	spatial::{CreatedSpatial, SpatialRef},
+	types::CreateError,
+};
 use std::{
 	path::Path,
 	process::Command,
@@ -84,9 +87,8 @@ impl ClientStateParsed {
 	// 	// }
 	// }
 
-	pub fn apply(&self) -> SpatialRef {
+	pub fn apply(&self) -> CreatedSpatial {
 		let root_spatial = SpatialObject::new(None, self.root);
-		let root = root_spatial.get_ref();
 		// ClientState {
 		// 	data: self.data.clone(),
 		// 	root: SpatialRef::from_handler(root),
@@ -99,7 +101,10 @@ impl ClientStateParsed {
 		// 		})
 		// 		.collect(),
 		// }
-		root.proxy().clone()
+		CreatedSpatial {
+			spatial_ref: root_spatial.get_ref().proxy().clone(),
+			spatial: root_spatial.into_proxy(),
+		}
 	}
 	pub fn launch_command(self) -> Option<Command> {
 		None

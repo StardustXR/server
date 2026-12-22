@@ -25,7 +25,7 @@ use stardust_xr_protocol::{
 	query::QueryInterface as QueryInterfaceProxy,
 	server::{Server, ServerHandler},
 	sky::SkyInterface as SkyInterfaceProxy,
-	spatial::{SpatialInterface as SpatialInterfaceProxy, SpatialRef},
+	spatial::{CreatedSpatial, SpatialInterface as SpatialInterfaceProxy, SpatialRef},
 	spatial_query::SpatialQueryInterface as SpatialQueryInterfaceProxy,
 	text::TextInterface as TextInterfaceProxy,
 	types::CreateError,
@@ -83,7 +83,7 @@ impl ConnectedClient {
 		// pid: RawPid,
 		startup_token: Option<String>,
 		base_resource_prefixes: Vec<PathBuf>,
-	) -> Result<(Server, SpatialRef), NodeError> {
+	) -> Result<(Server, CreatedSpatial), NodeError> {
 		// let env = get_env(pid).ok();
 		// let exe = fs::read_link(format!("/proc/{pid}/exe")).ok();
 		let exe = None;

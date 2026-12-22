@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use stardust_xr_protocol::{
 	server::{Server, ServerInterfaceHandler},
-	spatial::SpatialRef,
+	spatial::CreatedSpatial,
 };
 
 use crate::{
@@ -18,7 +18,7 @@ impl ServerInterfaceHandler for ServerInterface {
 		client: stardust_xr_protocol::client::Client,
 		startup_token: Option<String>,
 		resource_prefixes: Vec<String>,
-	) -> (Server, SpatialRef) {
+	) -> (Server, CreatedSpatial) {
 		let (server, state) = ConnectedClient::from_connection(
 			client,
 			startup_token,
@@ -33,7 +33,7 @@ impl ServerInterfaceHandler for ServerInterface {
 		&self,
 		_ctx: gluon_ipc::Context,
 		startup_token: String,
-	) -> Option<SpatialRef> {
+	) -> Option<CreatedSpatial> {
 		Some(state(&startup_token)?.apply())
 	}
 }

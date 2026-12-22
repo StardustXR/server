@@ -432,7 +432,7 @@ impl Spatial {
 	fn get_parent(&self) -> Option<Arc<Spatial>> {
 		self.parent.lock().clone()
 	}
-	fn set_parent(self: &Arc<Self>, new_parent: &Arc<Spatial>) {
+	fn set_parent(self: &Arc<Self>, new_parent: Option<&Arc<Spatial>>) {
 		// This node's registry holds its own moved callbacks plus those aggregated up from
 		// its entire subtree. Reparenting moves that whole set off the old ancestor chain
 		// and onto the new one, so ancestor-movement notifications keep working regardless
@@ -448,8 +448,10 @@ impl Spatial {
 				ancestor = node.get_parent();
 			}
 		}
-		new_parent.children.add_raw(self);
-		let mut ancestor = Some(new_parent.clone());
+		if let Some(new_parent) = new_parent {
+			new_parent.children.add_raw(self);
+		}
+		let mut ancestor = new_parent.cloned();
 		while let Some(node) = ancestor {
 			for f in &subtree_callbacks {
 				node.moved_callback.add_raw(f);
@@ -457,7 +459,7 @@ impl Spatial {
 			ancestor = node.get_parent();
 		}
 
-		*self.parent.lock() = Some(new_parent.clone());
+		*self.parent.lock() = new_parent.cloned();
 		// Reparenting changes this subtree's global pose even though no local transform
 		// was touched, so anything watching for movement must be told.
 		for f in &subtree_callbacks {
@@ -470,16 +472,24 @@ impl Spatial {
 		if self.is_ancestor_of(parent.clone()) {
 			bail!("Setting spatial parent would cause a loop");
 		}
-		self.set_parent(parent);
+		self.set_parent(Some(parent));
 
 		Ok(())
 	}
-	pub fn set_spatial_parent_in_place(self: &Arc<Self>, parent: &Arc<Spatial>) -> Result<()> {
-		if self.is_ancestor_of(parent.clone()) {
+	pub fn set_spatial_parent_in_place(
+		self: &Arc<Self>,
+		parent: Option<&Arc<Spatial>>,
+	) -> Result<()> {
+		if let Some(parent) = parent
+			&& self.is_ancestor_of(parent.clone())
+		{
 			bail!("Setting spatial parent would cause a loop");
 		}
 
-		self.set_local_transform(Spatial::space_to_space_matrix(Some(self), Some(parent)));
+		self.set_local_transform(Spatial::space_to_space_matrix(
+			Some(self),
+			parent.map(|p| &**p),
+		));
 		self.set_parent(parent);
 
 		Ok(())
@@ -492,15 +502,7 @@ impl SpatialHandler for SpatialObject {
 		self.spatial_ref.proxy().clone()
 	}
 
-	async fn get_local_bounding_box(&self, _ctx: gluon_ipc::Context) -> BoundingBox {
-		let bounds = self.get_bounding_box();
-		BoundingBox {
-			center: bounds.center.into(),
-			extents: (bounds.half_extents * 2.0).into(),
-		}
-	}
-
-	async fn get_relative_bounding_box(
+	async fn get_bounding_box(
 		&self,
 		_ctx: gluon_ipc::Context,
 		relative_to: SpatialRefProxy,
@@ -509,7 +511,7 @@ impl SpatialHandler for SpatialObject {
 			return Err(CreateError::InvalidRef);
 		};
 		let mat = Spatial::space_to_space_matrix(Some(self), Some(&relative_to));
-		let bb = self.get_bounding_box();
+		let bb = Spatial::get_bounding_box(self);
 		let bounds = Aabb::enclosing([
 			mat.transform_point3(bb.min().into()),
 			mat.transform_point3(bb.max().into()),
@@ -522,7 +524,7 @@ impl SpatialHandler for SpatialObject {
 		})
 	}
 
-	async fn get_relative_transform(
+	async fn get_transform(
 		&self,
 		_ctx: gluon_ipc::Context,
 		relative_to: SpatialRefProxy,
@@ -541,31 +543,20 @@ impl SpatialHandler for SpatialObject {
 		})
 	}
 
-	async fn set_parent(&self, _ctx: gluon_ipc::Context, parent: SpatialRefProxy) {
-		let Some(parent) = parent.owned() else {
-			error!("Invalid SpatialRef used as parent");
-			return;
+	async fn set_parent(&self, _ctx: gluon_ipc::Context, parent: Option<SpatialRefProxy>) {
+		let parent = match parent.map(|p| p.owned()) {
+			Some(None) => {
+				error!("Invalid SpatialRef used as parent");
+				return;
+			}
+			p => p.flatten(),
 		};
 		_ = self
-			.set_spatial_parent(&parent)
-			.inspect_err(|err| error!("error while setting spatial parent: {err}"));
-	}
-
-	async fn set_parent_in_place(&self, _ctx: gluon_ipc::Context, parent: SpatialRefProxy) {
-		let Some(parent) = parent.owned() else {
-			error!("Invalid SpatialRef used as parent");
-			return;
-		};
-		_ = self
-			.set_spatial_parent_in_place(&parent.data)
+			.set_spatial_parent_in_place(parent.as_ref().map(|p| &p.data))
 			.inspect_err(|err| error!("error while setting spatial parent in place: {err}"));
 	}
 
-	async fn set_local_transform(&self, _ctx: gluon_ipc::Context, transform: PartialTransform) {
-		self.set_local_transform_components(None, transform);
-	}
-
-	async fn set_relative_transform(
+	async fn set_transform(
 		&self,
 		_ctx: gluon_ipc::Context,
 		relative_to: SpatialRefProxy,
@@ -614,7 +605,22 @@ impl SpatialInterfaceHandler for SpatialInterface {
 		})
 	}
 
-	async fn get_relative_bounding_box(
+	async fn create_spatial_floating(
+		&self,
+		_ctx: gluon_ipc::Context,
+		relative_to: SpatialRefProxy,
+		transform: Transform,
+	) -> Result<CreatedSpatial, CreateError> {
+		let relative_to = relative_to.owned().ok_or(CreateError::InvalidRef)?;
+		let spatial =
+			SpatialObject::new(None, relative_to.global_transform() * transform.to_mat4());
+		Ok(CreatedSpatial {
+			spatial_ref: spatial.handler().spatial_ref.proxy().clone(),
+			spatial: spatial.into_proxy(),
+		})
+	}
+
+	async fn get_bounding_box(
 		&self,
 		_ctx: gluon_ipc::Context,
 		relative_to: SpatialRefProxy,
@@ -640,7 +646,7 @@ impl SpatialInterfaceHandler for SpatialInterface {
 		})
 	}
 
-	async fn get_relative_transform(
+	async fn get_transform(
 		&self,
 		_ctx: gluon_ipc::Context,
 		relative_to: SpatialRefProxy,
