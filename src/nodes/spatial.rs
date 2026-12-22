@@ -363,10 +363,13 @@ impl Spatial {
 			}
 			*current = transform;
 		}
+		self.notify_moved();
+		self.mark_dirty();
+	}
+	fn notify_moved(&self) {
 		for f in self.moved_callback.get_valid_contents() {
 			f();
 		}
-		self.mark_dirty();
 	}
 	pub fn set_local_transform_components(
 		&self,
@@ -460,11 +463,6 @@ impl Spatial {
 		}
 
 		*self.parent.lock() = new_parent.cloned();
-		// Reparenting changes this subtree's global pose even though no local transform
-		// was touched, so anything watching for movement must be told.
-		for f in &subtree_callbacks {
-			f();
-		}
 		self.mark_dirty();
 	}
 
@@ -473,6 +471,8 @@ impl Spatial {
 			bail!("Setting spatial parent would cause a loop");
 		}
 		self.set_parent(Some(parent));
+		// the global pose changes even though no local transform was touched
+		self.notify_moved();
 
 		Ok(())
 	}
@@ -486,11 +486,14 @@ impl Spatial {
 			bail!("Setting spatial parent would cause a loop");
 		}
 
-		self.set_local_transform(Spatial::space_to_space_matrix(
-			Some(self),
-			parent.map(|p| &**p),
-		));
+		let was_visible = self.visible();
+		let transform = Spatial::space_to_space_matrix(Some(self), parent.map(|p| &**p));
+		*self.transform.lock() = transform;
 		self.set_parent(parent);
+		// nothing moved, but queries skip anything under a zero scale parent
+		if self.visible() != was_visible {
+			self.notify_moved();
+		}
 
 		Ok(())
 	}
@@ -806,6 +809,47 @@ mod moved_callback_tests {
 		let _guard = node.moved_callback(cb);
 
 		node.set_spatial_parent(&new_parent).unwrap();
+		assert_eq!(count.load(Ordering::Relaxed), 1);
+	}
+
+	#[test]
+	fn reparenting_in_place_does_not_fire() {
+		let old_parent = Spatial::test_new(None, Mat4::from_translation(Vec3::Y));
+		let new_parent = Spatial::test_new(None, Mat4::from_translation(Vec3::X * 100.0));
+		let node = Spatial::test_new(None, Mat4::from_translation(Vec3::Z));
+		node.set_spatial_parent(&old_parent).unwrap();
+		let before = node.global_transform();
+
+		let (count, cb) = counter();
+		let _guard = node.moved_callback(cb);
+
+		node.set_spatial_parent_in_place(Some(&new_parent)).unwrap();
+		assert_eq!(count.load(Ordering::Relaxed), 0);
+		assert!(node.global_transform().abs_diff_eq(before, 1e-4));
+
+		old_parent.set_local_transform(Mat4::IDENTITY);
+		assert_eq!(count.load(Ordering::Relaxed), 0);
+		new_parent.set_local_transform(Mat4::IDENTITY);
+		assert_eq!(count.load(Ordering::Relaxed), 1);
+
+		node.set_spatial_parent_in_place(None).unwrap();
+		assert_eq!(count.load(Ordering::Relaxed), 1);
+	}
+
+	#[test]
+	fn reparenting_in_place_fires_when_visibility_changes() {
+		let hidden = Spatial::test_new(None, Mat4::from_scale(Vec3::ZERO));
+		let shown = Spatial::test_new(None, Mat4::IDENTITY);
+		let node = Spatial::test_new(None, Mat4::IDENTITY);
+		let child = Spatial::test_new(None, Mat4::IDENTITY);
+		node.set_spatial_parent(&shown).unwrap();
+		child.set_spatial_parent(&node).unwrap();
+
+		let (count, cb) = counter();
+		let _guard = child.moved_callback(cb);
+
+		node.set_spatial_parent_in_place(Some(&hidden)).unwrap();
+		assert!(!child.visible());
 		assert_eq!(count.load(Ordering::Relaxed), 1);
 	}
 
