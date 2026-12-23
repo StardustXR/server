@@ -1,0 +1,2 @@
+# refs hash and compare by address, what's inside never matters
+ignore-interior-mutability = ["gluon_ipc::Ref"]
