@@ -102,6 +102,7 @@ impl Plugin for LinesNodePlugin {
 }
 
 #[derive(Component)]
+#[require(Visibility)]
 struct LinesNode(Weak<Lines>);
 
 fn update_line_vis(
