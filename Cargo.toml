@@ -158,7 +158,7 @@ futures-sink = "0.3.31"
 stardust-xr-protocol.workspace = true
 
 strong-ipc = { version = "0.1.2" }
-gluon-ipc = { version = "0.3.0", features = ["local-handlers"] }
+gluon-ipc = { version = "0.3.1", features = ["local-handlers"] }
 # strong-ipc = { version = "0.1.0", git = "https://github.com/StardustXR/strong-ipc" }
 # gluon-ipc = { version = "0.1.0", git = "https://github.com/StardustXR/gluon-ipc", features = [
 # 	"local-handlers",

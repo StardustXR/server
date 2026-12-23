@@ -103,7 +103,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3019c0b8d883a8a17df3129e417ef463c087807d245e8881a31d583dee1c0519"
 dependencies = [
  "cfg-if",
- "getrandom 0.3.4",
  "getrandom 0.4.3",
  "once_cell",
  "serde",
@@ -2551,7 +2550,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -2947,26 +2946,12 @@ dependencies = [
 
 [[package]]
 name = "gluon-ipc"
-version = "0.2.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f2636e2f7a575465720764c2b78a03504999c4f67a1be042e313561905f492f"
+checksum = "f8f6b7c641867b6c247d9848004d6b58fe1710eac2b50c3aaad171dfd021085b"
 dependencies = [
  "bitflags 2.13.2",
- "gluon-ipc-derive 0.2.0",
- "rustix 1.1.6",
- "strong-ipc",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "gluon-ipc"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6996958f5a7a72cf5343edba8a419985b1883a4c68acd831c61b8eea6742f388"
-dependencies = [
- "bitflags 2.13.2",
- "gluon-ipc-derive 0.3.0",
+ "gluon-ipc-derive",
  "rustix 1.1.6",
  "strong-ipc",
  "thiserror 2.0.21",
@@ -2980,7 +2965,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "82dcfce54b8de8076fbb36f20e14369404e85eaba787baaa2481efd3c4648abb"
 dependencies = [
  "convert_case 0.11.0",
- "gluon-ipc 0.3.0",
+ "gluon-ipc",
  "gluon-ipc-parser",
  "prettyplease",
  "proc-macro2",
@@ -2990,19 +2975,9 @@ dependencies = [
 
 [[package]]
 name = "gluon-ipc-derive"
-version = "0.2.0"
+version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3a30c89448f53589313fc4b6642541883d74fd559e83eeadb09011e61ef429a0"
-dependencies = [
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "gluon-ipc-derive"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "49c2df60f721a95cf039af9eadb819b65afdfd0ecf01f4731ff18c0688c69b8d"
+checksum = "f67ed3ff20008371b13d015602276d058c52cb197e3d01869863abddb2406e47"
 dependencies = [
  "quote",
  "syn 2.0.119",
@@ -5190,7 +5165,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -5549,7 +5524,7 @@ dependencies = [
 name = "stardust-toggle-debug"
 version = "0.1.0"
 dependencies = [
- "gluon-ipc 0.2.0",
+ "gluon-ipc",
  "stardust-xr-protocol",
  "tokio",
 ]
@@ -5560,7 +5535,7 @@ version = "0.53.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5584f2d9f3b494e5838199d4ee5cbf4f42695f50be69ff99e3791547f9b9f298"
 dependencies = [
- "gluon-ipc 0.3.0",
+ "gluon-ipc",
  "gluon-ipc-codegen",
  "stardust-xr-protocol",
  "tracing",
@@ -5569,10 +5544,10 @@ dependencies = [
 [[package]]
 name = "stardust-xr-protocol"
 version = "0.53.0"
-source = "git+https://github.com/StardustXR/core.git?branch=refactor%2Ffloating-spatial#eaba8749249fab088496f35da337f9def5e5333a"
+source = "git+https://github.com/StardustXR/core.git?branch=refactor%2Ffloating-spatial#69d9061e5b93cada8606219d80883a0abd8eedb3"
 dependencies = [
  "glam 0.33.12",
- "gluon-ipc 0.3.0",
+ "gluon-ipc",
  "gluon-ipc-codegen",
  "mint",
  "prettyplease",
@@ -5607,7 +5582,7 @@ dependencies = [
  "futures-sink",
  "glam 0.29.3",
  "global_counter",
- "gluon-ipc 0.3.0",
+ "gluon-ipc",
  "gluon-ipc-codegen",
  "input-event-codes",
  "mimalloc",
@@ -6823,7 +6798,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
