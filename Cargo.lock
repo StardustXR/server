@@ -5587,7 +5587,7 @@ dependencies = [
 
 [[package]]
 name = "stardust-xr-server"
-version = "0.53.0-rc.2"
+version = "0.53.1"
 dependencies = [
  "ash",
  "bevy",
